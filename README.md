@@ -1,4 +1,6 @@
- Apache Airflow 3.3.2 (Docker), PostgreSQL, Python 3.x, Riot Games API (Account-V1, Summoner-V4, League-V4, Match-V5).
+# Proyecto ETL & Business Intelligence — League of Legends (INF-522)
+
+**Stack:** Apache Airflow 3.3.2 (Docker), PostgreSQL 16, Python 3.x, Riot Games API (Account-V1, Summoner-V4, League-V4, Match-V5), Qlik Sense Desktop y Agente Conversacional local (Streamlit + Gemini).
 
 ---
 
@@ -15,10 +17,17 @@ proyecto_etl_lol/
 ├── sql/
 │   ├── 01_init_db.sql              # DDL (Esquemas raw, staging, dw, mart y tabla public.etl_audit)
 │   ├── 02_consulta_kpi_01_jugador.sql # Consulta de recomendación y trazabilidad para HU-01
-│   └── 03_consulta_kpi_02_04_horario_actividad.sql # Consulta de horario (KPI 2) y actividad (KPI 4) para HU-02
+│   ├── 03_consulta_kpi_02_04_horario_actividad.sql # Consulta de horario (KPI 2) y actividad (KPI 4) para HU-02
+│   ├── 04_consulta_kpi_03_05_rol_meta.sql # Consulta de desempeño por rol (KPI 3) y meta (KPI 5) para HU-03
+│   └── 05_bi_views.sql             # Capa de vistas BI (esquema bi.*) y rol solo lectura bi_reader
 ├── scripts/
 │   ├── Backup-GestionLol.ps1        # Exporta solo la base de datos del ETL
-│   └── Restore-GestionLol.ps1       # Restaura un respaldo compartido
+│   ├── Restore-GestionLol.ps1       # Restaura un respaldo compartido
+│   ├── Init-BiLayer.ps1             # Aplica vistas bi.* y configura clave del rol bi_reader
+│   └── Reset-DemoEmpty.ps1          # Vacía staging/dw/mart conservando raw.* para demo en vivo
+├── bi/
+│   ├── qlik_load_script.qvs         # Script de carga asociativo para Qlik Sense Desktop (0 $Syn)
+│   └── README_BI.md                 # Guía de conexión y recarga en Qlik Sense Desktop
 ├── .env.example                    # Plantilla de variables de entorno (sin secretos)
 ├── .gitignore                      # Exclusión de archivos sensibles (.env), logs y caché
 ├── Dockerfile                      # Imagen Airflow extendida con librerías Python requeridas
@@ -185,7 +194,7 @@ Para consultar la calificación de desempeño por rol (KPI 3) y el análisis del
 
 ```powershell
 Get-Content .\sql\04_consulta_kpi_03_05_rol_meta.sql -Raw |
-  docker exec -i db_lol psql -U postgres -d gestion_lol
+  docker compose exec -T lol-postgres psql -U postgres -d gestion_lol
 ```
 
 El script incluye consultas de trazabilidad que siguen el cálculo de factores desde `dw.fact_partidas` y validan el conteo único de participaciones por parche. El avance y la evidencia detallada están en [`docs/avance_hu03.md`](docs/avance_hu03.md).

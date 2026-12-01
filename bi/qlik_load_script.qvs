@@ -1,0 +1,310 @@
+///$tab Main
+SET ThousandSep='.';
+SET DecimalSep=',';
+SET MoneyThousandSep='.';
+SET MoneyDecimalSep=',';
+SET MoneyFormat='$#.##0;-$#.##0';
+SET TimeFormat='hh:mm:ss';
+SET DateFormat='DD-MM-YYYY';
+SET TimestampFormat='DD-MM-YYYY hh:mm:ss';
+SET FirstWeekDay=0;
+SET BrokenWeeks=0;
+SET ReferenceDay=4;
+SET FirstMonthOfYear=1;
+SET CollationLocale='es-CL';
+SET CreateSearchIndexOnReload=1;
+SET MonthNames='ene;feb;mar;abr;may;jun;jul;ago;sep;oct;nov;dic';
+SET LongMonthNames='enero;febrero;marzo;abril;mayo;junio;julio;agosto;septiembre;octubre;noviembre;diciembre';
+SET DayNames='lun;mar;mié;jue;vie;sáb;dom';
+SET LongDayNames='lunes;martes;miércoles;jueves;viernes;sábado;domingo';
+
+// ============================================================================
+// Conexión PostgreSQL (creada en Qlik Sense Desktop sin credenciales en código)
+//   Nombre sugerido: PostgreSQL_GestionLol
+//   Host:            localhost
+//   Puerto:          5433
+//   Base de datos:   gestion_lol
+//   Usuario:         bi_reader (solo lectura)
+// ============================================================================
+LIB CONNECT TO 'PostgreSQL_GestionLol';
+
+
+///$tab Modelo_DW
+// Eje central: DimJugador (puuid)
+// Conecta 1:N con FactPartidas, KPI01, KPI02, KPI03 y KPI04 sin llaves sintéticas ($Syn) ni bucles.
+
+DimJugador:
+LOAD
+    puuid,
+    nombre_completo,
+    liga,
+    nivel,
+    lp_actuales,
+    es_cohorte_objetivo,
+    tipo_jugador,
+    jugador_fecha_actualizacion;
+SQL SELECT
+    puuid,
+    nombre_completo,
+    liga,
+    nivel,
+    lp_actuales,
+    es_cohorte_objetivo,
+    tipo_jugador,
+    jugador_fecha_actualizacion
+FROM bi.v_dim_jugador;
+
+DimTiempo:
+LOAD
+    id_tiempo,
+    Date(fecha, 'DD-MM-YYYY') AS fecha,
+    anio,
+    mes,
+    dia,
+    dia_semana,
+    hora,
+    bloque_horario,
+    bloque_horario_orden,
+    bloque_horario_desc;
+SQL SELECT
+    id_tiempo,
+    fecha,
+    anio,
+    mes,
+    dia,
+    dia_semana,
+    hora,
+    bloque_horario,
+    bloque_horario_orden,
+    bloque_horario_desc
+FROM bi.v_dim_tiempo;
+
+FactPartidas:
+LOAD
+    match_id,
+    puuid,
+    id_tiempo,
+    queue_id,
+    parche,
+    campeon,
+    rol,
+    asesinatos,
+    muertes,
+    asistencias,
+    kda,
+    oro,
+    dano_campeones,
+    dano_torres,
+    objetivos_neutrales,
+    vision,
+    duracion_min,
+    duracion_horas,
+    dpm,
+    gpm,
+    vspm,
+    torres_min,
+    victoria,
+    victoria_num,
+    resultado_label;
+SQL SELECT
+    match_id,
+    puuid,
+    id_tiempo,
+    queue_id,
+    parche,
+    campeon,
+    rol,
+    asesinatos,
+    muertes,
+    asistencias,
+    kda,
+    oro,
+    dano_campeones,
+    dano_torres,
+    objetivos_neutrales,
+    vision,
+    duracion_min,
+    duracion_horas,
+    dpm,
+    gpm,
+    vspm,
+    torres_min,
+    victoria,
+    victoria_num,
+    resultado_label
+FROM bi.v_fact_partidas;
+
+
+///$tab KPIs_Mart
+// KPI 1 a KPI 4 se asocian a DimJugador ÚNICAMENTE por puuid.
+// Todas sus demás columnas llevan prefijo kpiN_* para garantizar 0 $Syn y 0 referencias circulares.
+
+KPI01_Campeones:
+LOAD
+    puuid,
+    kpi1_nombre_jugador,
+    kpi1_campeon,
+    kpi1_rol,
+    kpi1_partidas,
+    kpi1_victorias,
+    kpi1_derrotas,
+    kpi1_winrate_pct,
+    kpi1_kda,
+    kpi1_puntaje_compuesto,
+    kpi1_estado_muestra,
+    kpi1_cumple_meta,
+    kpi1_cumple_meta_label,
+    kpi1_fecha_calculo;
+SQL SELECT
+    puuid,
+    kpi1_nombre_jugador,
+    kpi1_campeon,
+    kpi1_rol,
+    kpi1_partidas,
+    kpi1_victorias,
+    kpi1_derrotas,
+    kpi1_winrate_pct,
+    kpi1_kda,
+    kpi1_puntaje_compuesto,
+    kpi1_estado_muestra,
+    kpi1_cumple_meta,
+    kpi1_cumple_meta_label,
+    kpi1_fecha_calculo
+FROM bi.v_kpi_01_campeones;
+
+KPI02_Horario:
+LOAD
+    puuid,
+    kpi2_nombre_jugador,
+    kpi2_bloque_horario,
+    kpi2_bloque_orden,
+    kpi2_bloque_desc,
+    kpi2_partidas,
+    kpi2_victorias,
+    kpi2_derrotas,
+    kpi2_winrate_pct,
+    kpi2_winrate_global_pct,
+    kpi2_dif_vs_global_pct,
+    kpi2_recomendacion,
+    kpi2_fecha_calculo;
+SQL SELECT
+    puuid,
+    kpi2_nombre_jugador,
+    kpi2_bloque_horario,
+    kpi2_bloque_orden,
+    kpi2_bloque_desc,
+    kpi2_partidas,
+    kpi2_victorias,
+    kpi2_derrotas,
+    kpi2_winrate_pct,
+    kpi2_winrate_global_pct,
+    kpi2_dif_vs_global_pct,
+    kpi2_recomendacion,
+    kpi2_fecha_calculo
+FROM bi.v_kpi_02_horario;
+
+KPI03_CalificacionRol:
+LOAD
+    puuid,
+    kpi3_nombre_jugador,
+    kpi3_rol,
+    kpi3_partidas,
+    kpi3_kda,
+    kpi3_dpm,
+    kpi3_gpm,
+    kpi3_vspm,
+    kpi3_torres_min,
+    kpi3_obj_jg,
+    kpi3_nota,
+    kpi3_estado_rendimiento,
+    kpi3_factores_referencia,
+    kpi3_fecha_calculo;
+SQL SELECT
+    puuid,
+    kpi3_nombre_jugador,
+    kpi3_rol,
+    kpi3_partidas,
+    kpi3_kda,
+    kpi3_dpm,
+    kpi3_gpm,
+    kpi3_vspm,
+    kpi3_torres_min,
+    kpi3_obj_jg,
+    kpi3_nota,
+    kpi3_estado_rendimiento,
+    kpi3_factores_referencia,
+    kpi3_fecha_calculo
+FROM bi.v_kpi_03_calificacion_rol;
+
+KPI04_ActividadDiaria:
+LOAD
+    puuid,
+    kpi4_nombre_jugador,
+    Date(kpi4_fecha, 'DD-MM-YYYY') AS kpi4_fecha,
+    kpi4_partidas_dia,
+    kpi4_horas_dia,
+    kpi4_winrate_dia,
+    kpi4_alerta_sobrecarga,
+    kpi4_estado_actividad,
+    kpi4_fecha_calculo;
+SQL SELECT
+    puuid,
+    kpi4_nombre_jugador,
+    kpi4_fecha,
+    kpi4_partidas_dia,
+    kpi4_horas_dia,
+    kpi4_winrate_dia,
+    kpi4_alerta_sobrecarga,
+    kpi4_estado_actividad,
+    kpi4_fecha_calculo
+FROM bi.v_kpi_04_actividad_diaria;
+
+// Isla analítica global (10 participantes por partida, agrupado por campeón/rol/parche)
+KPI05_MetaParche:
+LOAD
+    kpi5_campeon,
+    kpi5_rol,
+    kpi5_parche,
+    kpi5_partidas_totales,
+    kpi5_winrate_pct,
+    kpi5_kda_global,
+    kpi5_clasificacion_tier,
+    kpi5_fecha_calculo;
+SQL SELECT
+    kpi5_campeon,
+    kpi5_rol,
+    kpi5_parche,
+    kpi5_partidas_totales,
+    kpi5_winrate_pct,
+    kpi5_kda_global,
+    kpi5_clasificacion_tier,
+    kpi5_fecha_calculo
+FROM bi.v_kpi_05_meta_parche;
+
+
+///$tab Auditoria
+// Isla de auditoría y frescura del ETL (para banner de última carga y pestaña de respaldo)
+ETLAudit:
+LOAD
+    audit_id,
+    audit_dag,
+    audit_run_id,
+    Timestamp(audit_fecha, 'DD-MM-YYYY hh:mm:ss') AS audit_fecha,
+    audit_filas_leidas,
+    audit_filas_cargadas,
+    audit_pct_nulos,
+    audit_duracion_seg,
+    audit_estado,
+    audit_error;
+SQL SELECT
+    audit_id,
+    audit_dag,
+    audit_run_id,
+    audit_fecha,
+    audit_filas_leidas,
+    audit_filas_cargadas,
+    audit_pct_nulos,
+    audit_duracion_seg,
+    audit_estado,
+    audit_error
+FROM bi.v_etl_audit;

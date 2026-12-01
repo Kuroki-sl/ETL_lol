@@ -10,11 +10,23 @@ from etl_lol_utils import (
     DEFAULT_TARGET_PLAYERS,
     validar_estado_api,
     extract_perfiles_riot,
+    contar_raw_perfiles,
     transform_and_load_staging_jugador,
     load_dw_dim_jugador,
     registrar_auditoria,
     on_dag_failure_callback
 )
+
+
+def _es_modo_solo_raw(context) -> bool:
+    dag_run = context.get("dag_run")
+    conf = (dag_run.conf or {}) if dag_run else {}
+    val = conf.get("solo_procesar_raw", False)
+    if isinstance(val, bool):
+        return val
+    if isinstance(val, str):
+        return val.strip().lower() in ("true", "1", "yes", "si", "sí")
+    return bool(val)
 
 default_args = {
     "owner": "equipo_lol_analytics",
@@ -36,16 +48,27 @@ default_args = {
 def perfil_jugador_etl():
 
     @task
-    def validar_api_riot():
+    def validar_api_riot(**context):
         """Valida conectividad y clave de Riot antes de proceder (Health Check)."""
+        if _es_modo_solo_raw(context):
+            return True
         americas_url = Variable.get("riot_api_base_americas", default_var=DEFAULT_AMERICAS_URL)
         api_key = Variable.get("riot_api_key", default_var=None)
         validar_estado_api(americas_url, api_key)
         return True
 
     @task
-    def extraer_perfiles_raw(valido: bool):
+    def extraer_perfiles_raw(valido: bool, **context):
         """Consume Account-V1, Summoner-V4 y League-V4 e inserta en raw.raw_perfil_jugador."""
+        t_inicio = time.time()
+        if _es_modo_solo_raw(context):
+            total_raw = contar_raw_perfiles()
+            if total_raw == 0:
+                raise ValueError(
+                    "Modo solo_procesar_raw activo, pero raw.raw_perfil_jugador está vacía."
+                )
+            return {"filas_raw": total_raw, "t_inicio": t_inicio, "total_esperados": total_raw}
+
         americas_url = Variable.get("riot_api_base_americas", default_var=DEFAULT_AMERICAS_URL)
         las_url = Variable.get("riot_api_base_las", default_var=DEFAULT_LAS_URL)
         api_key = Variable.get("riot_api_key", default_var=None)
@@ -56,7 +79,6 @@ def perfil_jugador_etl():
         else:
             target_players = DEFAULT_TARGET_PLAYERS
 
-        t_inicio = time.time()
         cargadas = extract_perfiles_riot(
             target_players=target_players,
             api_key=api_key,

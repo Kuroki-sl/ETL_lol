@@ -1,6 +1,10 @@
 .env
 .env.*
 !.env.example
+agente_bi/.env
+agente_bi/.env.*
+!agente_bi/.env.example
+agente_bi/.venv/
 
 #ARCHIVOS GENERADOS POR APACHE AIRFLOW Y DOCKER
 logs/

@@ -136,7 +136,15 @@ def ensure_analytics_schema(engine=None):
         conn.execute(text("ALTER TABLE mart.kpi_03_calificacion_rol ADD COLUMN IF NOT EXISTS kda_promedio NUMERIC(6,2);"))
         conn.execute(text("ALTER TABLE mart.kpi_03_calificacion_rol ADD COLUMN IF NOT EXISTS torres_min_promedio NUMERIC(6,2);"))
         conn.execute(text("ALTER TABLE mart.kpi_03_calificacion_rol ADD COLUMN IF NOT EXISTS objetivos_jg_promedio NUMERIC(6,2);"))
-        conn.execute(text("ALTER TABLE mart.kpi_03_calificacion_rol ALTER COLUMN nombre_jugador TYPE VARCHAR(100);"))
+        kpi3_nombre_len = conn.execute(text("""
+            SELECT character_maximum_length
+            FROM information_schema.columns
+            WHERE table_schema = 'mart'
+              AND table_name = 'kpi_03_calificacion_rol'
+              AND column_name = 'nombre_jugador';
+        """)).scalar()
+        if kpi3_nombre_len is not None and kpi3_nombre_len < 100:
+            conn.execute(text("ALTER TABLE mart.kpi_03_calificacion_rol ALTER COLUMN nombre_jugador TYPE VARCHAR(100);"))
         conn.execute(text("ALTER TABLE mart.kpi_03_calificacion_rol ALTER COLUMN dpm_promedio DROP NOT NULL;"))
         conn.execute(text("ALTER TABLE mart.kpi_03_calificacion_rol ALTER COLUMN gpm_promedio DROP NOT NULL;"))
         conn.execute(text("ALTER TABLE mart.kpi_03_calificacion_rol ALTER COLUMN vision_min_promedio DROP NOT NULL;"))
@@ -724,6 +732,24 @@ def extraer_partidas_riot(api_key, puuids=None, max_partidas_por_jugador=100,
     return partidas_nuevas_insertadas
 
 
+def contar_raw_perfiles(engine=None):
+    """Retorna la cantidad de perfiles válidos almacenados en raw.raw_perfil_jugador."""
+    engine = engine or get_db_engine()
+    with engine.connect() as conn:
+        return int(conn.execute(text(
+            "SELECT COUNT(*) FROM raw.raw_perfil_jugador WHERE puuid IS NOT NULL;"
+        )).scalar() or 0)
+
+
+def contar_raw_partidas(engine=None):
+    """Retorna la cantidad de partidas almacenadas en raw.raw_partidas."""
+    engine = engine or get_db_engine()
+    with engine.connect() as conn:
+        return int(conn.execute(text(
+            "SELECT COUNT(*) FROM raw.raw_partidas;"
+        )).scalar() or 0)
+
+
 def contar_participaciones_raw_partidas(engine=None):
     """
     Cuenta el total de participaciones en partidas clasificatorias Solo/Duo (queue_id=420)
@@ -950,8 +976,9 @@ def transform_and_load_staging_partidas():
         # Reconstruir STAGING dentro de la misma transacción que la carga evita
         # dejarla vacía si ocurre un error durante el procesamiento.
         conn.execute(text("DELETE FROM staging.stg_partidas;"))
-        for item in df_stg.to_dict(orient="records"):
-            conn.execute(sql_upsert, item)
+        registros_batch = df_stg.to_dict(orient="records")
+        if registros_batch:
+            conn.execute(sql_upsert, registros_batch)
 
     logger.info(
         f"[STAGING PARTIDAS] {len(df_stg)} participaciones Solo/Duo cargadas; "

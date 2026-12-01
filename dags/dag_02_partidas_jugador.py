@@ -11,12 +11,24 @@ from etl_lol_utils import (
     DEFAULT_TARGET_PLAYERS,
     validar_estado_api,
     extraer_partidas_riot,
+    contar_raw_partidas,
     contar_participaciones_raw_partidas,
     transform_and_load_staging_partidas,
     load_dw_hechos_y_tiempo,
     registrar_auditoria,
     on_dag_failure_callback
 )
+
+
+def _es_modo_solo_raw(context) -> bool:
+    dag_run = context.get("dag_run")
+    conf = (dag_run.conf or {}) if dag_run else {}
+    val = conf.get("solo_procesar_raw", False)
+    if isinstance(val, bool):
+        return val
+    if isinstance(val, str):
+        return val.strip().lower() in ("true", "1", "yes", "si", "sí")
+    return bool(val)
 
 default_args = {
     "owner": "equipo_lol_analytics",
@@ -39,8 +51,10 @@ default_args = {
 def partidas_jugador_etl():
 
     @task
-    def validar_api_match():
+    def validar_api_match(**context):
         """Valida que la API de partidas y la clave estén activas."""
+        if _es_modo_solo_raw(context):
+            return True
         americas_url = Variable.get("riot_api_base_americas", default_var=DEFAULT_AMERICAS_URL)
         api_key = Variable.get("riot_api_key", default_var=None)
         validar_estado_api(americas_url, api_key)
@@ -51,8 +65,17 @@ def partidas_jugador_etl():
         """
         Descarga los IDs de partidas para los jugadores registrados y sus detalles JSON.
         Permite acotar la muestra y hacer backfill con max_partidas_por_jugador,
-        start_time y end_time.
+        start_time y end_time, o procesar directo desde raw con solo_procesar_raw=True.
         """
+        t_inicio = time.time()
+        if _es_modo_solo_raw(context):
+            total_raw = contar_raw_partidas()
+            if total_raw == 0:
+                raise ValueError(
+                    "Modo solo_procesar_raw activo, pero raw.raw_partidas está vacía."
+                )
+            return {"partidas_nuevas": 0, "t_inicio": t_inicio}
+
         americas_url = Variable.get("riot_api_base_americas", default_var=DEFAULT_AMERICAS_URL)
         api_key = Variable.get("riot_api_key", default_var=None)
         players_json = Variable.get("riot_target_players", default_var=None)
@@ -63,7 +86,7 @@ def partidas_jugador_etl():
         ]
 
         dag_run_conf = context.get("dag_run").conf or {} if context.get("dag_run") else {}
-        #count se conserva como alias para DAG Runs creados con la configuración anterior.
+        # count se conserva como alias para DAG Runs creados con la configuración anterior.
         max_partidas_por_jugador = dag_run_conf.get(
             "max_partidas_por_jugador",
             dag_run_conf.get("count", 100)
@@ -71,7 +94,6 @@ def partidas_jugador_etl():
         start_time = dag_run_conf.get("start_time", None)
         end_time = dag_run_conf.get("end_time", None)
 
-        t_inicio = time.time()
         nuevas_cargadas = extraer_partidas_riot(
             api_key=api_key,
             max_partidas_por_jugador=max_partidas_por_jugador,
