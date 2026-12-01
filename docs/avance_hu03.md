@@ -13,8 +13,8 @@
 | **TOP** | Daño a campeones / min (`650.0` DPM) | Daño a torres / min (`200.0` Torres/min) |
 | **JUNGLE** | KDA agregado (`4.5`) | Dragones y Barones individuales por partida (`3.0` Obj/partida) |
 | **MIDDLE** | KDA agregado (`4.5`) | Daño a campeones / min (`700.0` DPM) |
-| **BOTTOM / ADC** | Daño a campeones / min (`750.0` DPM) | Oro por minuto (`500.0` GPM) |
-| **UTILITY / SUPPORT** | KDA agregado (`4.0`) | Puntuación de visión / min (`2.0` VSPM) |
+| **ADC** *(normalizado desde `BOTTOM`)* | Daño a campeones / min (`750.0` DPM) | Oro por minuto (`500.0` GPM) |
+| **SUPPORT** *(normalizado desde `UTILITY`)* | KDA agregado (`4.0`) | Puntuación de visión / min (`2.0` VSPM) |
 
 - **Normalización y cálculo de nota:**
   Cada factor se acota estrictamente al intervalo $[0, 1]$:
@@ -50,14 +50,14 @@ Al ejecutar la consulta sobre la base de datos PostgreSQL real, se obtienen las 
 | :--- | :---:| :---:| :---:| :---:| :---:| :---:| :---:| :---:| :--- |
 | **MIDDLE** | 78 | 2,42 | 935,98 | 415,87 | 0,83 | 214,82 | 0,04 | **5,6** | `Logra la meta` |
 | **JUNGLE** | 16 | 2,19 | 833,34 | 450,76 | 0,92 | 115,91 | 2,88 | **5,3** | `No logró la meta` |
-| **BOTTOM** | 14 | 2,36 | 972,49 | 467,38 | 0,90 | 198,49 | 0,36 | **6,8** | `Logra la meta` |
-| **UTILITY** | 6 | 5,83 | 439,52 | 328,26 | 2,70 | 66,63 | 0,17 | **7,0** | `Logra la meta` |
+| **ADC** | 14 | 2,36 | 972,49 | 467,38 | 0,90 | 198,49 | 0,36 | **6,8** | `Logra la meta` |
+| **SUPPORT** | 6 | 5,83 | 439,52 | 328,26 | 2,70 | 66,63 | 0,17 | **7,0** | `Logra la meta` |
 | **TOP** | 2 | 0,00 | 588,67 | 324,36 | 0,74 | 81,61 | 0,00 | **4,9** | `No logró la meta` |
 
 **Hallazgos de gestión:**
 * `Frikz#xoro` es predominantemente jugador de carril central (`MIDDLE` con 78 partidas). Su daño promedio es altísimo (935,98 DPM vs referencia 700), lo que satura su factor ofensivo al máximo (1,0) y compensa su KDA de 2,42 (vs referencia 4,5), alcanzando una nota de 5,6.
 * En `JUNGLE` (16 partidas), no supera la referencia de objetivos neutrales individuales con 2,88 dragones/barones por partida frente a la referencia de 3,0.
-* Las participaciones en `UTILITY` (6) y `TOP` (2) presentan notas elevadas, pero al contar con menos de 10 partidas se interpretan con cautela.
+* Las participaciones en `SUPPORT` (6) y `TOP` (2) presentan notas elevadas, pero al contar con menos de 10 partidas se interpretan con cautela.
 
 ---
 
@@ -67,19 +67,19 @@ En la muestra consolidada (4.819 combinaciones de campeón/rol/parche), 29 combi
 
 | Campeón | Rol | Parche | Partidas Totales | Winrate Global | KDA Global | Clasificación Tier |
 | :--- | :--- | :--- | :---:| :---:| :---:| :--- |
-| **Soraka** | UTILITY | 15.15 | 10 | **90,00%** | 3,65 | `Destacado en la muestra` |
-| **Soraka** | UTILITY | 15.14 | 17 | **88,24%** | 5,37 | `Destacado en la muestra` |
-| **Caitlyn** | BOTTOM | 16.18 | 16 | **75,00%** | 3,62 | `Destacado en la muestra` |
-| **Nami** | UTILITY | 16.7 | 11 | **72,73%** | 7,66 | `Destacado en la muestra` |
-| **Lulu** | UTILITY | 16.19 | 11 | **72,73%** | 7,50 | `Destacado en la muestra` |
-| **Lulu** | UTILITY | 16.7 | 14 | **71,43%** | 7,70 | `Destacado en la muestra` |
-| **Tristana** | BOTTOM | 16.17 | 10 | **70,00%** | 3,55 | `Destacado en la muestra` |
+| **Soraka** | SUPPORT | 15.15 | 10 | **90,00%** | 3,65 | `Destacado en la muestra` |
+| **Soraka** | SUPPORT | 15.14 | 17 | **88,24%** | 5,37 | `Destacado en la muestra` |
+| **Caitlyn** | ADC | 16.18 | 16 | **75,00%** | 3,62 | `Destacado en la muestra` |
+| **Nami** | SUPPORT | 16.7 | 11 | **72,73%** | 7,66 | `Destacado en la muestra` |
+| **Lulu** | SUPPORT | 16.19 | 11 | **72,73%** | 7,50 | `Destacado en la muestra` |
+| **Lulu** | SUPPORT | 16.7 | 14 | **71,43%** | 7,70 | `Destacado en la muestra` |
+| **Tristana** | ADC | 16.17 | 10 | **70,00%** | 3,55 | `Destacado en la muestra` |
 | **LeeSin** | JUNGLE | 16.18 | 16 | **68,75%** | 6,83 | `Destacado en la muestra` |
 
 Ejemplos de campeones con muestra suficiente que **no superan el umbral** (≤ 52%):
-* **Lulu** (UTILITY, parche 16.18): 26 partidas, 38,46% winrate, KDA 5,07 → `No supera el umbral`.
+* **Lulu** (SUPPORT, parche 16.18): 26 partidas, 38,46% winrate, KDA 5,07 → `No supera el umbral`.
 * **Jax** (TOP, parche 16.1): 22 partidas, 31,82% winrate, KDA 2,03 → `No supera el umbral`.
-* **Yunara** (BOTTOM, parche 16.18): 19 partidas, 42,11% winrate, KDA 2,56 → `No supera el umbral`.
+* **Yunara** (ADC, parche 16.18): 19 partidas, 42,11% winrate, KDA 2,56 → `No supera el umbral`.
 
 Y 4.763 combinaciones con menos de 10 partidas quedan catalogadas como `Muestra insuficiente`.
 

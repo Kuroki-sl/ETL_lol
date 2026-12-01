@@ -9,10 +9,10 @@
 --   * TOP:     Daño/min (650) y Daño a torres/min (200)
 --   * JUNGLE:  KDA agregado (4.5) y Dragones+Barones por partida (3.0)
 --   * MIDDLE:  KDA agregado (4.5) y Daño/min (700)
---   * BOTTOM:  Daño/min (750) y Oro/min (500)
---   * UTILITY: KDA agregado (4.0) y Visión/min (2.0)
+--   * ADC:     Daño/min (750) y Oro/min (500)
+--   * SUPPORT: KDA agregado (4.0) y Visión/min (2.0)
 -- Fórmula: Nota = 1.0 + 6.0 * ((Factor_1 + Factor_2) / 2.0), acotados en [0, 1].
--- Meta: Nota >= 5.5 clasifica como 'Logra la meta'.
+-- Meta: Nota > 5.5 clasifica como 'Logra la meta'.
 
 WITH parametros AS (
     SELECT 
@@ -36,8 +36,8 @@ SELECT
         WHEN 'TOP' THEN 'Factores definitivos: DPM (' || COALESCE(k.dpm_promedio::TEXT, '0') || '/650) y Torres/min (' || COALESCE(k.torres_min_promedio::TEXT, '0') || '/200)'
         WHEN 'JUNGLE' THEN 'Factores definitivos: KDA (' || COALESCE(k.kda_promedio::TEXT, '0') || '/4.5) y Obj JG/partida (' || COALESCE(k.objetivos_jg_promedio::TEXT, '0') || '/3.0)'
         WHEN 'MIDDLE' THEN 'Factores definitivos: KDA (' || COALESCE(k.kda_promedio::TEXT, '0') || '/4.5) y DPM (' || COALESCE(k.dpm_promedio::TEXT, '0') || '/700)'
-        WHEN 'BOTTOM' THEN 'Factores definitivos: DPM (' || COALESCE(k.dpm_promedio::TEXT, '0') || '/750) y GPM (' || COALESCE(k.gpm_promedio::TEXT, '0') || '/500)'
-        WHEN 'UTILITY' THEN 'Factores definitivos: KDA (' || COALESCE(k.kda_promedio::TEXT, '0') || '/4.0) y Visión/min (' || COALESCE(k.vision_min_promedio::TEXT, '0') || '/2.0)'
+        WHEN 'ADC' THEN 'Factores definitivos: DPM (' || COALESCE(k.dpm_promedio::TEXT, '0') || '/750) y GPM (' || COALESCE(k.gpm_promedio::TEXT, '0') || '/500)'
+        WHEN 'SUPPORT' THEN 'Factores definitivos: KDA (' || COALESCE(k.kda_promedio::TEXT, '0') || '/4.0) y Visión/min (' || COALESCE(k.vision_min_promedio::TEXT, '0') || '/2.0)'
         ELSE 'Rol genérico'
     END AS detalle_evaluacion
 FROM mart.kpi_03_calificacion_rol k
@@ -64,7 +64,7 @@ ORDER BY
 WITH parametros AS (
     SELECT 
         NULLIF(BTRIM(''::TEXT), '') AS parche_opcional,       -- Ej: '16.18' o dejar vacío
-        NULLIF(UPPER(BTRIM(''::TEXT)), '') AS rol_opcional   -- Ej: 'BOTTOM', 'UTILITY', o vacío
+        NULLIF(UPPER(BTRIM(''::TEXT)), '') AS rol_opcional   -- Ej: 'ADC', 'SUPPORT', o vacío
 )
 SELECT
     k.campeon,

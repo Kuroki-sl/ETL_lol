@@ -68,7 +68,7 @@ CREATE TABLE IF NOT EXISTS staging.stg_partidas (
     queue_id INT NOT NULL,
     parche VARCHAR(20) NOT NULL,
     campeon VARCHAR(50) NOT NULL,
-    rol VARCHAR(20) NOT NULL,             -- TOP, JUNGLE, MIDDLE, BOTTOM, UTILITY
+    rol VARCHAR(20) NOT NULL,             -- TOP, JUNGLE, MIDDLE, ADC, SUPPORT (normalizados desde Match-V5)
     asesinatos INT NOT NULL,
     muertes INT NOT NULL,
     asistencias INT NOT NULL,
