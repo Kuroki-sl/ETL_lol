@@ -28,6 +28,14 @@ proyecto_etl_lol/
 ├── bi/
 │   ├── qlik_load_script.qvs         # Script de carga asociativo para Qlik Sense Desktop (0 $Syn)
 │   └── README_BI.md                 # Guía de conexión y recarga en Qlik Sense Desktop
+├── agente_bi/
+│   ├── app.py                       # Interfaz conversacional en Streamlit con trazabilidad SQL
+│   ├── db_tools.py                  # 8 herramientas solo lectura sobre vistas bi.* (rol bi_reader)
+│   ├── gemini_agent.py              # Orquestador Gemini (google-genai) con Function Calling
+│   ├── verify_agent.py              # Validación de seguridad solo lectura, herramientas y LLM
+│   ├── requirements.txt             # Dependencias Python del agente
+│   ├── .env.example                 # Plantilla local sin secretos (PG* y GEMINI_API_KEY)
+│   └── README.md                    # Guía de instalación, uso y preguntas verificables
 ├── .env.example                    # Plantilla de variables de entorno (sin secretos)
 ├── .gitignore                      # Exclusión de archivos sensibles (.env), logs y caché
 ├── Dockerfile                      # Imagen Airflow extendida con librerías Python requeridas
@@ -217,6 +225,48 @@ El script incluye consultas de trazabilidad que siguen el cálculo de factores d
 
 El KDA por partida se calcula como `(asesinatos + asistencias) / MAX(muertes, 1)`, por lo que una partida sin muertes usa 1 como divisor y no recibe una penalización. Para comparar un período se usa `(suma de asesinatos + suma de asistencias) / MAX(suma de muertes, 1)`, sin promediar los KDA individuales. KPI 2, 3 y 5 mantienen mínimos operativos de 10 partidas; KPI 1 muestra puntajes exploratorios desde 3 y solo evalúa la meta desde 5. Estos límites no equivalen a una prueba de significancia estadística. En KPI 3, la métrica de jungla usa dragones/barones asegurados por partida como aproximación individual, no los súbditos neutrales ni todos los objetivos del equipo.
 * **Trazabilidad y Auditoría:** `public.etl_audit` registra DAG, run_id, fecha, filas leídas, filas cargadas, porcentaje de nulos/inválidos, duración y detalle de excepciones (`on_failure_callback`).
+
+---
+
+## Capa BI (Qlik Sense Desktop) y Agente Conversacional (Evaluación 3)
+
+### 1. Inicializar vistas `bi.*` y rol de solo lectura `bi_reader`
+El servicio `lol-postgres` expone el puerto `${PGHOST_PORT:-5433}:5432` (configurable en `.env` si `5433` está ocupado localmente, por ejemplo `PGHOST_PORT=5434`). Para crear o actualizar las 9 vistas del esquema `bi.*` y configurar la clave de `bi_reader`:
+
+```powershell
+docker compose up -d lol-postgres
+.\scripts\Init-BiLayer.ps1
+```
+
+### 2. Conectar Qlik Sense Desktop y ciclo de demostración desde vacío
+* Sigue [`bi/README_BI.md`](bi/README_BI.md) y carga [`bi/qlik_load_script.qvs`](bi/qlik_load_script.qvs) en Qlik Sense Desktop usando el usuario `bi_reader` (modelo asociativo de 9 tablas con `0` llaves sintéticas `$Syn`).
+* Para preparar la demostración obligatoria con el BI vacío conservando `raw.*`:
+  ```powershell
+  .\scripts\Reset-DemoEmpty.ps1
+  ```
+* Luego recarga Qlik Sense (las vistas quedan en `0`) y, durante la presentación en vivo, dispara `dag_00_pipeline_completo` en Airflow con la configuración:
+  ```json
+  {"solo_procesar_raw": true}
+  ```
+
+### 3. Agente Conversacional Conectado al BI (`agente_bi/`)
+Interfaz local en **Streamlit + Google Gemini (`google-genai`)** conectada a las mismas vistas `bi.*` con `bi_reader` (solo lectura, `default_transaction_read_only=on`, sin SQL libre ni exposición de secretos o `puuid`). Consulta [`agente_bi/README.md`](agente_bi/README.md) para el detalle completo.
+
+```powershell
+cd agente_bi
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env
+# Configurar PGPORT, PGPASSWORD (clave de bi_reader) y GEMINI_API_KEY en agente_bi/.env
+
+# Validar solo lectura, 8 herramientas SQL y prueba opcional con Gemini:
+python verify_agent.py
+python verify_agent.py --test-llm
+
+# Iniciar interfaz conversacional en http://localhost:8501:
+streamlit run app.py
+```
 
 ---
 
