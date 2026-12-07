@@ -1,5 +1,7 @@
 # Evaluación 3: responsabilidades y tareas del equipo
 
+> Para el estado consolidado de los pendientes técnicos y de integración, consultar [pendientes_cierre.md](pendientes_cierre.md).
+
 ## Objetivo y forma de trabajo
 
 Construir una solución BI funcional sobre los datos del proyecto anterior, documentarla y demostrarla con los niveles **Dashboard, Analysis y Reporting (DAR)**. Cada integrante es responsable de un avance vertical: sus indicadores desde los datos y las decisiones que apoyan hasta su visualización, validación y documentación.

@@ -1,0 +1,7 @@
+ puuid | bloque | partidas_dw | partidas_mart | victorias_dw | victorias_mart | winrate_dw | winrate_mart
+-------+--------+-------------+---------------+--------------+----------------+------------+--------------
+(0 rows)
+
+ puuid | fecha | partidas_dw | partidas_mart | horas_dw | horas_mart | winrate_dw | winrate_mart | alerta_dw | alerta_mart
+-------+-------+-------------+---------------+----------+------------+------------+--------------+-----------+-------------
+(0 rows)
