@@ -65,6 +65,8 @@ python verify_agent.py --test-llm
 ```powershell
 streamlit run app.py
 ```
+si ya tienes el entorno activado (.venv):
+python -m streamlit run app.py
 
 Abre [http://localhost:8501](http://localhost:8501).
 
