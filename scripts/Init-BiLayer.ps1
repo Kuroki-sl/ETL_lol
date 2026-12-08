@@ -39,8 +39,14 @@ try {
     }
 
     Write-Output "Aplicando capa de vistas BI (sql/05_bi_views.sql)..."
-    Get-Content -LiteralPath (Join-Path $repoRoot "sql\05_bi_views.sql") -Raw |
-        docker compose exec -T lol-postgres psql -v ON_ERROR_STOP=1 -U postgres -d gestion_lol
+    $prevOutputEncoding = $OutputEncoding
+    $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+    try {
+        Get-Content -LiteralPath (Join-Path $repoRoot "sql\05_bi_views.sql") -Encoding UTF8 -Raw |
+            docker compose exec -T lol-postgres psql -v ON_ERROR_STOP=1 -U postgres -d gestion_lol
+    } finally {
+        $OutputEncoding = $prevOutputEncoding
+    }
     if ($LASTEXITCODE -ne 0) {
         throw "Error al aplicar sql/05_bi_views.sql."
     }

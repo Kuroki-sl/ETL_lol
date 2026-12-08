@@ -129,13 +129,13 @@ Se ejecutó `verify_agent.py --test-llm`, pruebas de casos borde/seguridad, prue
 
 #### Ejemplo verificable 1: KPI 3 de `Frikz#xoro` (individual)
 
-| Rol | Partidas | KDA | DPM | GPM | Visión/min | Torres/min | Nota (1,0–7,0) | Estado |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| **ADC** | 12 | 2,45 | 986,97 | 462,69 | 0,88 | 202,73 | **6,8** | **Logra la meta (> 5,5)** |
-| MIDDLE | 80 | 2,09 | 940,90 | 416,19 | — | — | 5,4 | Bajo la meta |
-| JUNGLE | 16 | 2,25 | 833,55 | 450,87 | — | — | 5,4 | Bajo la meta |
-| SUPPORT | 6 | 4,50 | 439,60 | 328,33 | — | — | 5,4 | Muestra insuficiente (< 10) |
-| TOP | 2 | 0,38 | 589,00 | 324,52 | — | — | 5,4 | Muestra insuficiente (< 10) |
+| Rol | Partidas | KDA | DPM | GPM | Visión/min | Torres/min | Obj JG | Nota (1,0–7,0) | Estado |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| **ADC** | 12 | 2,45 | 986,97 | 462,69 | 0,88 | 202,73 | 0,42 | **6,8** | **Logra la meta (> 5,5)** |
+| MIDDLE | 80 | 2,09 | 940,90 | 416,19 | 0,82 | 211,58 | 0,04 | 5,4 | No logró la meta |
+| JUNGLE | 16 | 2,25 | 833,55 | 450,87 | 0,90 | 115,91 | 2,88 | 5,4 | No logró la meta |
+| SUPPORT | 6 | 4,50 | 439,60 | 328,33 | 2,68 | 66,63 | 0,17 | — | Muestra insuficiente (< 10) |
+| TOP | 2 | 0,38 | 589,00 | 324,52 | 0,74 | 81,63 | 0,00 | — | Muestra insuficiente (< 10) |
 
 * **Hallazgo propuesto:** En la captura local de 116 partidas de `Frikz#xoro`, su mayor volumen está en `MIDDLE` (80 partidas, nota `5,4`), donde supera ampliamente la referencia de DPM (`940,90` vs. `700`), pero su KDA agregado (`2,09` vs. `4,5`) impide superar la meta de `5,5`. En cambio, en `ADC` (12 partidas) alcanza nota `6,8` y cumple la meta (`DPM 986,97` y `GPM 462,69`).
 * **Acción sugerida:** Si continúa priorizando `MIDDLE`, enfocar el entrenamiento en reducir muertes/mejorar KDA manteniendo el daño por minuto; alternativamente, evaluar mayor volumen en `ADC` para confirmar estabilidad de muestra.
