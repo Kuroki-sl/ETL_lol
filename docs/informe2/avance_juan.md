@@ -80,14 +80,14 @@ Utilizando el script de carga común [`bi/qlik_load_script.qvs`](../../bi/qlik_l
 
 ## Validación y evidencia
 
-### Comprobación de la base local — 7 de diciembre de 2026
+### Comprobación de la base local (respaldo oficial compartido) — 8 de diciembre de 2026
 
-Se restauró localmente el respaldo `gestion_lol_20261028_231701_761.dump`, se aplicó `.\scripts\Init-BiLayer.ps1`, se reprocesó el pipeline desde la capa `raw` mediante `dag_00_pipeline_completo` con `{"solo_procesar_raw": true}` y se ejecutó [`sql/07_validacion_kpi_01_05.sql`](../../sql/07_validacion_kpi_01_05.sql).
+Se restauró localmente el respaldo oficial compartido del equipo, se aplicó `.\scripts\Init-BiLayer.ps1`, se validó el reproceso desde la capa `raw` (`{"solo_procesar_raw": true}`) y se ejecutó [`sql/07_validacion_kpi_01_05.sql`](../../sql/07_validacion_kpi_01_05.sql).
 
-- **Volumen verificado en la captura local:** `970` partidas en `raw.raw_partidas`, `907` partidas únicas Solo/Duo y **`9.070` participaciones** en `dw.fact_partidas` (entre `2024-12-13` y `2026-10-28` hora local de Chile), `6.506` jugadores totales en `dw.dim_jugador` (`13` perfiles nombrados en `bi.v_dim_jugador` con `es_cohorte_objetivo = TRUE`, correspondientes a los 10 jugadores de la cohorte activa más 3 perfiles históricos presentes en `raw.raw_perfil_jugador`).
-- **Normalización de roles verificada en `dw.fact_partidas`:** exactamente `1.814` participaciones en cada uno de los 5 roles canónicos (`ADC`, `JUNGLE`, `MIDDLE`, `SUPPORT`, `TOP`), sin registros residuales `BOTTOM`, `UTILITY` ni `SIN_ROL`.
-- **Validación KPI 1 (`7.910` filas en `mart.kpi_01_mejores_campeones` y `bi.v_kpi_01_campeones`):** **0 diferencias** frente a `dw.fact_partidas` en partidas, victorias, derrotas, winrate, KDA agregado, puntaje compuesto, `estado_muestra`, `cumple_meta` y `kpi1_cumple_meta_label`.
-- **Validación KPI 5 (`3.994` filas en `mart.kpi_05_tierlist_meta_vs_otp` y `bi.v_kpi_05_meta_parche`):** **0 diferencias** frente a `dw.fact_partidas` en `partidas_totales`, `winrate_global_pct`, `kda_global` y `clasificacion_tier` por `(campeon, rol, parche)`.
+- **Volumen verificado en el respaldo oficial:** `973` partidas en `raw.raw_partidas`, `910` partidas únicas Solo/Duo y **`9.100` participaciones** en `dw.fact_partidas` (entre `2024-12-13` y `2026-11-03` hora local de Chile), `6.527` jugadores totales en `dw.dim_jugador` (`13` perfiles nombrados en `bi.v_dim_jugador` con `es_cohorte_objetivo = TRUE`, correspondientes a los 10 jugadores de la cohorte activa más 3 perfiles históricos presentes en `raw.raw_perfil_jugador`).
+- **Normalización de roles verificada en `dw.fact_partidas`:** exactamente `1.820` participaciones en cada uno de los 5 roles canónicos (`ADC`, `JUNGLE`, `MIDDLE`, `SUPPORT`, `TOP`), sin registros residuales `BOTTOM`, `UTILITY` ni `SIN_ROL`.
+- **Validación KPI 1 (`7.936` filas en `mart.kpi_01_mejores_campeones` y `bi.v_kpi_01_campeones`):** **0 diferencias** frente a `dw.fact_partidas` en partidas, victorias, derrotas, winrate, KDA agregado, puntaje compuesto, `estado_muestra`, `cumple_meta` y `kpi1_cumple_meta_label`.
+- **Validación KPI 5 (`4.001` filas en `mart.kpi_05_tierlist_meta_vs_otp` y `bi.v_kpi_05_meta_parche`):** **0 diferencias** frente a `dw.fact_partidas` en `partidas_totales`, `winrate_global_pct`, `kda_global` y `clasificacion_tier` por `(campeon, rol, parche)`.
 
 ---
 
@@ -126,10 +126,10 @@ Detalle completo de las **13 combinaciones con `≥ 3` partidas** desde `bi.v_kp
 
 ### Ejemplo verificable 2 (KPI 5): consistencia multi-parche vs sesgo de concentración en el meta observado
 
-Sobre las **`3.994` combinaciones `(campeon, rol, parche)`** (en `40` parches desde `14.24` hasta `16.21`, `9.070` participaciones totales):
+Sobre las **`4.001` combinaciones `(campeon, rol, parche)`** (en `40` parches desde `14.24` hasta `16.21`, `9.100` participaciones totales):
 - **`Destacado en la muestra` (`≥ 10` participaciones y `> 52 %`):** `38` combinaciones (`490` participaciones).
 - **`No supera el umbral` (`≥ 10` participaciones y `≤ 52 %`):** `40` combinaciones (`550` participaciones).
-- **`Muestra insuficiente` (`< 10` participaciones):** `3.916` combinaciones (`8.030` participaciones — `98,05 %` de las combinaciones), lo que evidencia por qué es indispensable filtrar y visibilizar el umbral de muestra mínima.
+- **`Muestra insuficiente` (`< 10` participaciones):** `3.923` combinaciones (`8.060` participaciones — `98,05 %` de las combinaciones), lo que evidencia por qué es indispensable filtrar y visibilizar el umbral de muestra mínima.
 
 Resultados verificables seleccionados desde `bi.v_kpi_05_meta_parche` (ordenados **numéricamente** por parche descendente, más verificación de jugadores distintos en `dw.fact_partidas`):
 
@@ -145,10 +145,10 @@ Resultados verificables seleccionados desde `bi.v_kpi_05_meta_parche` (ordenados
 | `15.15` | **Soraka** | SUPPORT | 14 | **2** | **85,71 %** | 3,72 | `Destacado en la muestra` |
 | `15.14` | **Soraka** | SUPPORT | 19 | **1** | **84,21 %** | 3,76 | `Destacado en la muestra` |
 
-*(También destacan en los parches más recientes con orden numérico correcto: en `16.20`, `Viktor MIDDLE` con `14` participaciones y `57,14 %` y `Yone MIDDLE` con `11` y `54,55 %`; en `16.18`, `Akali MIDDLE` con `11` y `81,82 %` y `Thresh SUPPORT` con `15` y `73,33 %`. El parche más nuevo, `16.21`, suma `290` participaciones y `0` combinaciones con `≥ 10`, quedando 100 % en `Muestra insuficiente`.)*
+*(También destacan en los parches más recientes con orden numérico correcto: en `16.20`, `Viktor MIDDLE` con `14` participaciones y `57,14 %` y `Yone MIDDLE` con `11` y `54,55 %`; en `16.18`, `Akali MIDDLE` con `11` y `81,82 %` y `Thresh SUPPORT` con `15` y `73,33 %`. El parche más nuevo, `16.21`, suma `320` participaciones y `0` combinaciones con `≥ 10`, quedando 100 % en `Muestra insuficiente`.)*
 
 - **Hallazgo real propuesto (KPI 5):** **`Caitlyn` en `ADC`** es la opción más consistente en la ventana reciente de la muestra: clasifica como **`Destacado en la muestra` en tres parches consecutivos (`16.18`: `65,00 %` en 20 participaciones; `16.19`: `63,64 %` en 11; `16.20`: `63,64 %` en 11)**, con todas las participaciones aportadas por **jugadores distintos** (`20/20`, `11/11` y `11/11`), tras haber estado en `50,00 %` en `16.17`. En cambio, **`Lulu` (`SUPPORT`)** muestra fuerte volatilidad entre parches (`37,04 %` en `16.18`, `72,73 %` en `16.19` y `50,00 %` en `16.20`), y **`Soraka` (`SUPPORT`)** en `15.14` (`84,21 %`, `19` participaciones) y `15.15` (`85,71 %`, `14` participaciones) ilustra empíricamente el **sesgo de concentración**: en `15.14` las `19` participaciones corresponden a **un único jugador** (`Tomoko Kuroki#Kuro`).
-- **Limitaciones:** La muestra proviene únicamente de las `907` partidas asociadas a los jugadores monitoreados (no representa el meta oficial de todo LAS ni de otros rangos). Además, el `98,05 %` de las combinaciones `(campeon, rol, parche)` no alcanza el piso de `10` participaciones (incluyendo todo el parche `16.21`), y el umbral `≥ 10` mitiga muestras diminutas pero no impide que un especialista frecuente concentre una combinación (como ocurre con `Soraka` en `15.14`/`15.15`).
+- **Limitaciones:** La muestra proviene únicamente de las `910` partidas asociadas a los jugadores monitoreados (no representa el meta oficial de todo LAS ni de otros rangos). Además, el `98,05 %` de las combinaciones `(campeon, rol, parche)` no alcanza el piso de `10` participaciones (incluyendo todo el parche `16.21`), y el umbral `≥ 10` mitiga muestras diminutas pero no impide que un especialista frecuente concentre una combinación (como ocurre con `Soraka` en `15.14`/`15.15`).
 - **Acción recomendada:** Para jugadores de rol `ADC` y analistas del equipo, considerar **`Caitlyn`** como candidata prioritaria de prueba y preparación de enfrentamientos en la ventana `16.18`–`16.20` (por su consistencia multi-parche sin concentración en un solo jugador), monitorear antes de concluir sobre `16.21` hasta reunir `≥ 10` participaciones, y verificar siempre si un campeón destacado en KPI 5 responde a múltiples jugadores o a un caso concentrado antes de recomendarlo al grupo.
 
 ---
@@ -170,25 +170,22 @@ Get-Content .\sql\04_consulta_kpi_03_05_rol_meta.sql -Raw |
   docker compose exec -T lol-postgres psql -v ON_ERROR_STOP=1 -U postgres -d gestion_lol
 ```
 
-Estos resultados corresponden a la captura local validada el `7 de diciembre de 2026` (`9.070` participaciones en `dw.fact_partidas`). Deben volver a comprobarse si el equipo adopta un respaldo `.dump` diferente antes del cierre final.
+Estos resultados corresponden al respaldo oficial compartido validado el `8 de diciembre de 2026` (`9.100` participaciones en `dw.fact_partidas`).
 
 ---
 
 ## Estado del avance y pendientes de Juan
 
-**Estado actual (7 de diciembre de 2026):**
-- Entorno local Docker (PostgreSQL expuesto en puerto `5433`) y reproceso desde la capa `raw` (`{"solo_procesar_raw": true}`) operativos y validados con **0 diferencias** mediante [`sql/07_validacion_kpi_01_05.sql`](../../sql/07_validacion_kpi_01_05.sql) y roles normalizados (`ADC`/`SUPPORT`).
-- **Qlik Sense Desktop** instalado, autenticado y conectado a `localhost:5433` (`gestion_lol`, usuario solo lectura `bi_reader`), con [`bi/qlik_load_script.qvs`](../../bi/qlik_load_script.qvs) cargado limpiamente (**0 tablas `$Syn` y 0 referencias circulares**).
-- Creadas las **3 hojas base DAR** (`Dashboard`, `Analysis`, `Reporting`) listas para poblar con los gráficos y tablas en la siguiente sesión (el archivo `.qvf` aún no se sube al repositorio hasta poblar las vistas).
+**Estado actual (8 de diciembre de 2026):**
+- Entorno local Docker (PostgreSQL expuesto en puerto `5433`) alineado con el **respaldo oficial compartido del equipo (`9.100` participaciones en `dw.fact_partidas`, `1.820` por rol canónico)** y validado con **0 diferencias** en KPI 1 (`7.936` filas) y KPI 5 (`4.001` filas en `40` parches, `38` destacados globales) mediante [`sql/07_validacion_kpi_01_05.sql`](../../sql/07_validacion_kpi_01_05.sql).
+- **Qlik Sense Desktop (`ETL LOL.qvf`)** integrado y validado con los **5 KPIs operativos**, conexión `PostgreSQL_GestionLol` a `localhost:5433` (`gestion_lol`, usuario solo lectura `bi_reader`) y script [`bi/qlik_load_script.qvs`](../../bi/qlik_load_script.qvs) cargado con **0 llaves sintéticas (`$Syn`) y 0 referencias circulares**.
+- Cerradas y validadas las **3 hojas DAR (`Dashboard`, `Analysis` y `Reporting`)** dentro de `ETL LOL.qvf`, incorporando las mejoras de KPI 1 y KPI 5: **semáforos visuales**, **líneas de referencia** (`55 %` y `5` partidas en KPI 1; `52 %` en KPI 5), **orden numérico de parches (`mayor.menor`)**, **manejo limpio de estado vacío** y **exportación a `.xlsx` comprobada**.
 
 **Checklist:**
-- [x] Levantar entorno local Docker (PostgreSQL puerto `5433`), aplicar `Init-BiLayer.ps1`, reprocesar desde `raw` (`solo_procesar_raw: true`) y validar **0 diferencias** con [`sql/07_validacion_kpi_01_05.sql`](../../sql/07_validacion_kpi_01_05.sql).
+- [x] Levantar entorno local Docker (PostgreSQL puerto `5433`), restaurar el respaldo oficial compartido (`9.100` filas), aplicar `Init-BiLayer.ps1` y validar **0 diferencias** con [`sql/07_validacion_kpi_01_05.sql`](../../sql/07_validacion_kpi_01_05.sql).
 - [x] Definir perfiles de usuario, preguntas clave y decisiones para KPI 1 y KPI 5.
 - [x] Completar fichas de 8 campos para KPI 1 (tramos `< 3`, `3–4`, `≥ 5`) y KPI 5 (10 participantes, umbral `≥ 10`, orden numérico de parches).
 - [x] Documentar hallazgos reales verificables, limitaciones y acciones recomendadas para KPI 1 y KPI 5, además del alcance de filtros en Qlik Sense.
-- [x] Instalar, autenticar y conectar Qlik Sense Desktop a `localhost:5433` (`gestion_lol`, `bi_reader`), cargar [`bi/qlik_load_script.qvs`](../../bi/qlik_load_script.qvs) con **0 `$Syn` y 0 referencias circulares** y crear las 3 hojas base DAR (`Dashboard`, `Analysis`, `Reporting`).
-- [ ] Poblar las 3 hojas DAR (`Dashboard`, `Analysis`, `Reporting`) con los gráficos y tablas de KPI 1 y KPI 5, comprobar exportación a Excel y versionar el `.qvf` integrado.
-- [ ] Verificar estado vacío en Qlik Sense tras `.\scripts\Reset-DemoEmpty.ps1` y repoblación con `{"solo_procesar_raw": true}`.
-- [ ] Alinear con Joaquín y Sergio un único respaldo `.dump` vigente y la aplicación `.qvf` integrada del equipo.
-- [ ] Contrastar capturas 1:1 de KPI 1 y KPI 5 entre Qlik *Reporting* y el Agente Conversacional (`agente_bi/`).
-- [ ] Incorporar capturas, fichas y hallazgos al informe PDF y a la presentación de 8–12 láminas, y ensayar la defensa grupal e individual.
+- [x] Integrar y validar las 3 hojas DAR (`Dashboard`, `Analysis`, `Reporting`) en `ETL LOL.qvf` con los 5 KPIs operativos, 0 `$Syn`, semáforos, líneas de referencia, orden numérico de parches, manejo de estado vacío y exportación a `.xlsx` comprobada.
+- [ ] Contrastar capturas 1:1 de KPI 1 y KPI 5 entre Qlik *Reporting* integrado y el Agente Conversacional (`agente_bi/`).
+- [ ] Incorporar capturas, fichas y hallazgos finales al informe PDF y a la presentación de 8–12 láminas, y ensayar la defensa grupal e individual.
